@@ -1,0 +1,41 @@
+name: Computer Vision CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+    
+    - name: Test model training
+      run: |
+        python train_model.py
+    
+    - name: Build Docker image
+      run: |
+        docker build -t computer-vision-app .
+    
+    - name: Test Docker container
+      run: |
+        docker run -d --name cv-test -p 5000:5000 computer-vision-app
+        sleep 10
+        docker logs cv-test
+        docker stop cv-test
+        docker rm cv-test
